@@ -1104,13 +1104,32 @@ export default function App() {
               if (!photoResolved) {
                 if (d.code === "DOG042" || (d.name && d.name.toLowerCase() === "moti")) {
                   photoResolved = fallback.photo || "/assets/dog_moti.png"
+                } else if ((d.name || "").toLowerCase() === "kalu" || (d.name || "").toLowerCase().includes("black")) {
+                  photoResolved = "/assets/dog_indie6.jpg"
+                } else if ((d.name || "").toLowerCase() === "gabbar") {
+                  photoResolved = "/assets/dog_indie1.jpg"
+                } else if ((d.name || "").toLowerCase() === "milo") {
+                  photoResolved = "/assets/dog_indie3.jpg"
+                } else if ((d.name || "").toLowerCase() === "xyz") {
+                  photoResolved = "/assets/dog_indie4.jpg"
+                } else if ((d.name || "").toLowerCase() === "jj") {
+                  photoResolved = "/assets/dog_avatar.png"
+                } else if ((d.name || "").toLowerCase() === "choti") {
+                  photoResolved = "/assets/realistic_dog.png"
+                } else if ((d.name || "").toLowerCase() === "lalala") {
+                  photoResolved = "/assets/dog_indie5.jpg"
+                } else if ((d.name || "").toLowerCase() === "maxu" || (d.name || "").toLowerCase() === "max") {
+                  photoResolved = "/assets/dog_indie2.jpg"
                 } else {
                   const diverse = [
                     "/assets/dog_indie1.jpg",
                     "/assets/realistic_dog.png",
-                    "/assets/dog_indie2.png",
+                    "/assets/dog_indie3.jpg",
                     "/assets/dog_avatar.png",
-                    "/assets/dog_indie3.png"
+                    "/assets/dog_indie4.jpg",
+                    "/assets/dog_indie5.jpg",
+                    "/assets/dog_indie6.jpg",
+                    "/assets/dog_indie2.jpg"
                   ]
                   const key = String(d.code || "") + String(d.name || "")
                   let hash = 0

@@ -206,17 +206,39 @@ function resolveDogPhoto(dog) {
     } catch (e) {}
   }
 
-  // 3. If still empty, provide distinct realistic local dog photos so each dog looks distinct
+  // 3. Fallback: If no uploaded photo, provide clean genuine dog photos
   if (!p) {
-    if (dog.code === 'DOG042' || (dog.name && dog.name.toLowerCase() === 'moti')) {
+    const dogName = (dog.name || '').toLowerCase().trim();
+    const dogCode = (dog.code || dog.id || '').toUpperCase().trim();
+
+    if (dogCode === 'DOG042' || dogName === 'moti') {
       p = 'assets/dog_moti.png';
+    } else if (dogName === 'kalu' || dogName.includes('black')) {
+      p = 'assets/dog_indie6.jpg';
+    } else if (dogName === 'gabbar') {
+      p = 'assets/dog_indie1.jpg';
+    } else if (dogName === 'milo') {
+      p = 'assets/dog_indie3.jpg';
+    } else if (dogName === 'xyz') {
+      p = 'assets/dog_indie4.jpg';
+    } else if (dogName === 'jj') {
+      p = 'assets/dog_avatar.png';
+    } else if (dogName === 'choti') {
+      p = 'assets/realistic_dog.png';
+    } else if (dogName === 'lalala') {
+      p = 'assets/dog_indie5.jpg';
+    } else if (dogName === 'maxu' || dogName === 'max') {
+      p = 'assets/dog_indie2.jpg';
     } else {
       const localDogPhotos = [
         'assets/dog_indie1.jpg',
         'assets/realistic_dog.png',
-        'assets/dog_indie2.png',
+        'assets/dog_indie3.jpg',
         'assets/dog_avatar.png',
-        'assets/dog_indie3.png'
+        'assets/dog_indie4.jpg',
+        'assets/dog_indie5.jpg',
+        'assets/dog_indie6.jpg',
+        'assets/dog_indie2.jpg'
       ];
       // Deterministic hash based on code and name
       const key = String(dog.code || '') + String(dog.name || '');
@@ -732,7 +754,7 @@ const REGISTERED_DOGS = {
     vaxDate: "10 Nov 2024 (Booster Required)",
     motionState: "Resting Safely",
     healthStatus: "Under Observation",
-    photo: "assets/dog_indie2.png",
+    photo: "assets/dog_indie3.jpg",
     battery: "76%",
     statusBadge: "warning",
     temp: "38.9 °C"
@@ -764,7 +786,7 @@ const REGISTERED_DOGS = {
     vaxDate: "05 Dec 2025 (Valid 1 Yr)",
     motionState: "Resting / Elevated Temp",
     healthStatus: "High Temperature Alert (40.2°C)",
-    photo: "assets/dog_indie3.png",
+    photo: "assets/dog_indie4.jpg",
     battery: "72%",
     statusBadge: "warning",
     temp: "40.2 °C"
