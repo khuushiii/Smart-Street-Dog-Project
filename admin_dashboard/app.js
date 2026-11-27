@@ -48,11 +48,6 @@ async function loadLiveStatsAndDogs() {
 
       const activeCollarsSubEl = document.getElementById('kpiActiveCollarsSub');
       if (activeCollarsSubEl) activeCollarsSubEl.textContent = `● ${stats.active_collars} collars online`;
-
-      const alertBadges = document.querySelectorAll('.nav-badge, .alerts-badge');
-      alertBadges.forEach(b => {
-        if (stats.open_alerts !== undefined) b.textContent = stats.open_alerts;
-      });
     }
   } catch (err) {
     console.warn("[SmartDog] Backend connecting...", err);
@@ -73,6 +68,13 @@ async function loadLiveStatsAndDogs() {
     if (alertsRes.ok) {
       const alertsData = await alertsRes.json();
       renderLiveAlertsInboxTable(alertsData);
+
+      // Display the actual count of live alerts present in the inbox (preventing 1k+ database test log inflation)
+      const realAlertCount = Array.isArray(alertsData) ? alertsData.length : 0;
+      const alertBadges = document.querySelectorAll('.nav-badge, .alerts-badge');
+      alertBadges.forEach(b => {
+        b.textContent = realAlertCount;
+      });
     }
   } catch (err) {
     console.warn("[SmartDog] Live alerts table connecting...", err);

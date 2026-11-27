@@ -484,19 +484,31 @@ function RealLiveMapSection({
   const waypointMarkersRef = useRef<any[]>([])
   const deviceMarkerRef = useRef<any>(null)
 
-  // Ensure safe trail points with real GPS coordinates
-  const safeTrailPoints = (dog.trailPoints && dog.trailPoints.length > 0 && dog.trailPoints[0].lat && dog.trailPoints[0].lat !== 0)
-    ? dog.trailPoints
-    : [
-        {
-          x: 60,
-          y: 280,
-          lat: (dog.coordinates && dog.coordinates.lat) || 19.8762,
-          lng: (dog.coordinates && dog.coordinates.lng) || 75.3433,
-          time: "Live GPS Lock",
-          label: dog.area || "Current Location",
-        },
-      ]
+  // Ensure safe trail points with real GPS coordinates, strictly filtering out any placeholder points with lat === 0
+  const validTrail = dog.trailPoints && dog.trailPoints.filter((p) => p.lat && p.lat !== 0 && p.lng && p.lng !== 0)
+  const safeTrailPoints = (validTrail && validTrail.length > 0)
+    ? validTrail
+    : (dog.coordinates && dog.coordinates.lat && dog.coordinates.lat !== 0)
+      ? [
+          {
+            x: 60,
+            y: 280,
+            lat: dog.coordinates.lat,
+            lng: dog.coordinates.lng,
+            time: "Live GPS Lock",
+            label: dog.area || "Current Location",
+          },
+        ]
+      : [
+          {
+            x: 60,
+            y: 280,
+            lat: 19.8762,
+            lng: 75.3433,
+            time: "Live GPS Lock",
+            label: dog.area || "Current Location",
+          },
+        ]
 
   // 24-Hour Trail Playback state
   const [activeWaypoint, setActiveWaypoint] = useState(safeTrailPoints.length - 1)
@@ -512,11 +524,11 @@ function RealLiveMapSection({
   const [geoError, setGeoError] = useState<string | null>(null)
   void geoError
 
-  // Reset trail on dog change
+  // Reset trail ONLY when switching to a different dog (prevents 3.5s polling jitter)
   useEffect(() => {
     setActiveWaypoint(safeTrailPoints.length - 1)
     setIsPlaying(false)
-  }, [dog])
+  }, [dog.code, dog.id])
 
   // Playback timer
   useEffect(() => {
@@ -647,7 +659,15 @@ function RealLiveMapSection({
         mapInstanceRef.current = null
       }
     }
-  }, [dog])
+  }, [dog.code, dog.id])
+
+  // Update dog pin smoothly when live coordinates update without re-mounting map
+  useEffect(() => {
+    if (!dogMarkerRef.current || !mapInstanceRef.current) return
+    const lat = (dog.coordinates && dog.coordinates.lat) || 19.8762
+    const lng = (dog.coordinates && dog.coordinates.lng) || 75.3433
+    dogMarkerRef.current.setLatLng([lat, lng])
+  }, [dog.coordinates?.lat, dog.coordinates?.lng])
 
   // Move marker and pan smoothly when activeWaypoint changes
   useEffect(() => {
@@ -1087,7 +1107,20 @@ export default function App() {
                 return enriched.find((d) => d.code === "DOG042" || d.name.toLowerCase() === "moti") || enriched[0]
               }
               const updated = enriched.find((d) => d.id === prevActive.id || d.code === prevActive.code)
-              return updated ? { ...prevActive, ...updated } : prevActive
+              if (!updated) return prevActive
+
+              const hasChanged =
+                updated.temperatureC !== prevActive.temperatureC ||
+                updated.batteryPercent !== prevActive.batteryPercent ||
+                updated.lastSeenMinutesAgo !== prevActive.lastSeenMinutesAgo ||
+                updated.barkEmotion !== prevActive.barkEmotion ||
+                updated.movementState !== prevActive.movementState ||
+                updated.healthStatus !== prevActive.healthStatus ||
+                updated.isGeofencedSafe !== prevActive.isGeofencedSafe ||
+                updated.coordinates?.lat !== prevActive.coordinates?.lat ||
+                updated.coordinates?.lng !== prevActive.coordinates?.lng
+
+              return hasChanged ? { ...prevActive, ...updated } : prevActive
             })
           }
         })
