@@ -205,23 +205,25 @@ function resolveDogPhoto(dog) {
     } catch (e) {}
   }
 
-  // 3. If still empty, provide distinct realistic dog photos based on hash so every dog doesn't look identical
+  // 3. If still empty, provide distinct realistic local dog photos so each dog looks distinct
   if (!p) {
     if (dog.code === 'DOG042' || (dog.name && dog.name.toLowerCase() === 'moti')) {
       p = 'assets/dog_moti.png';
     } else {
-      const diversePhotos = [
-        'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=300&h=300&fit=crop&auto=format',
-        'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=300&h=300&fit=crop&auto=format',
-        'https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?w=300&h=300&fit=crop&auto=format',
-        'https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=300&h=300&fit=crop&auto=format',
-        'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=300&h=300&fit=crop&auto=format',
-        'https://images.unsplash.com/photo-1517849845537-4d257902454a?w=300&h=300&fit=crop&auto=format',
+      const localDogPhotos = [
+        'assets/dog_indie1.jpg',
         'assets/realistic_dog.png',
-        'assets/dog_avatar.png'
+        'assets/dog_indie2.png',
+        'assets/dog_avatar.png',
+        'assets/dog_indie3.png'
       ];
-      const seed = (dog.code || dog.name || 'DOG').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-      p = diversePhotos[seed % diversePhotos.length];
+      // Deterministic hash based on code and name
+      const key = String(dog.code || '') + String(dog.name || '');
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = (hash * 31 + key.charCodeAt(i)) & 0x7fffffff;
+      }
+      p = localDogPhotos[hash % localDogPhotos.length];
     }
   }
   return p;
@@ -261,7 +263,7 @@ function renderLiveDogsTable(dogs) {
       <tr style="cursor: pointer;" onclick="openDogProfile('${dog.code}')">
         <td>
           <div class="dog-table-cell">
-            <img src="${photo}" class="dog-table-avatar" alt="${dog.name} photo" onerror="this.src='assets/dog_moti.png'">
+            <img src="${photo}" class="dog-table-avatar" alt="${dog.name} photo" onerror="this.onerror=null; this.src='assets/realistic_dog.png';">
             <strong>${dog.name}</strong>
           </div>
         </td>

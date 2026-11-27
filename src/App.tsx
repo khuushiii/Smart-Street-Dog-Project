@@ -1106,14 +1106,17 @@ export default function App() {
                   photoResolved = fallback.photo || "/assets/dog_moti.png"
                 } else {
                   const diverse = [
-                    "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600&h=600&fit=crop&auto=format",
-                    "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600&h=600&fit=crop&auto=format",
-                    "https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?w=600&h=600&fit=crop&auto=format",
-                    "https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=600&h=600&fit=crop&auto=format",
-                    "https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=600&h=600&fit=crop&auto=format",
-                    "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=600&h=600&fit=crop&auto=format"
+                    "/assets/dog_indie1.jpg",
+                    "/assets/realistic_dog.png",
+                    "/assets/dog_indie2.png",
+                    "/assets/dog_avatar.png",
+                    "/assets/dog_indie3.png"
                   ]
-                  const hash = (d.code || d.name || "DOG").split("").reduce((acc, c) => acc + c.charCodeAt(0), 0)
+                  const key = String(d.code || "") + String(d.name || "")
+                  let hash = 0
+                  for (let i = 0; i < key.length; i++) {
+                    hash = (hash * 31 + key.charCodeAt(i)) & 0x7fffffff
+                  }
                   photoResolved = diverse[hash % diverse.length]
                 }
               }
