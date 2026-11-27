@@ -419,7 +419,7 @@
       document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
     }
   </script>
-  <script src="app.js?v=20261127_02"></script>
+  <script src="app.js?v=20261127_03"></script>
 
   <script>
   /* ======================================================
@@ -440,14 +440,14 @@
       lat: 19.8680, lng: 75.2920,
       status: 'warning', statusLabel: 'High Temperature Alert',
       temp: '40.2 °C', motion: 'Trembling',
-      img: 'assets/dog_moti.png'
+      img: 'assets/dog_indie3.png'
     },
     {
       id: 'DOG099', name: 'Tyson', area: 'Railway Station Road',
       lat: 19.8820, lng: 75.3230,
       status: 'healthy', statusLabel: 'Normal Activity',
       temp: '38.6 °C', motion: 'Walking',
-      img: 'assets/realistic_dog.png'
+      img: 'assets/dog_indie1.jpg'
     },
     {
       id: 'DOG143', name: 'Simba', area: 'Delhi Gate / Begumpura',
@@ -468,14 +468,14 @@
       lat: 19.8840, lng: 75.3840,
       status: 'healthy', statusLabel: 'Healthy / Resting',
       temp: '38.0 °C', motion: 'Sleeping',
-      img: 'assets/dog_avatar.png'
+      img: 'assets/dog_indie2.png'
     },
     {
       id: 'DOG089', name: 'Kalu', area: 'Satara Parisar (Beed Bypass)',
       lat: 19.8530, lng: 75.3460,
       status: 'warning', statusLabel: 'Limping Anomaly',
       temp: '39.1 °C', motion: 'Limping',
-      img: 'assets/dog_moti.png'
+      img: 'assets/dog_indie1.jpg'
     }
   ];
 
@@ -533,7 +533,7 @@
         <div style="position:relative;">
           ${pulse}
           <div class="dog-marker-circle" style="border-color:${color};">
-            <img src="${dog.img || 'assets/dog_moti.png'}" alt="${dog.name}" onerror="this.src='assets/dog_moti.png'">
+            <img src="${dog.img || 'assets/realistic_dog.png'}" alt="${dog.name}" onerror="this.onerror=null; this.src='assets/realistic_dog.png';">
           </div>
         </div>
         <div class="dog-pin-point" style="border-top-color:${color};"></div>
@@ -591,7 +591,7 @@
               statusLabel: pin.health_status || 'Healthy',
               temp: `${pin.temperature_c || 38.5} °C`,
               motion: pin.inferred_state || 'Moving Normally',
-              img: pin.photo_url || 'assets/dog_moti.png'
+              img: (typeof resolveDogPhoto === 'function') ? resolveDogPhoto(pin) : (pin.photo_url || 'assets/realistic_dog.png')
             };
           });
         }
@@ -751,4 +751,5 @@
   </script>
 </body>
 </html>
+
 

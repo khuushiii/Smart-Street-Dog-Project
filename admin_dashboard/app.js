@@ -683,7 +683,7 @@ const REGISTERED_DOGS = {
     vaxDate: "14 Jan 2026 (Valid 1 Yr)",
     motionState: "Moving Normally",
     healthStatus: "Healthy & Non-Aggressive",
-    photo: resolveDogPhoto({ code: dogId, name: dogName }),
+    photo: "assets/realistic_dog.png",
     battery: "94%",
     statusBadge: "healthy",
     temp: "38.6 °C"
@@ -699,7 +699,7 @@ const REGISTERED_DOGS = {
     vaxDate: "02 Feb 2026 (Valid 1 Yr)",
     motionState: "Resting Safely",
     healthStatus: "Healthy & Non-Aggressive",
-    photo: "assets/realistic_dog.png",
+    photo: "assets/dog_indie1.jpg",
     battery: "82%",
     statusBadge: "healthy",
     temp: "38.4 °C"
@@ -731,7 +731,7 @@ const REGISTERED_DOGS = {
     vaxDate: "10 Nov 2024 (Booster Required)",
     motionState: "Resting Safely",
     healthStatus: "Under Observation",
-    photo: "assets/dog_moti.png",
+    photo: "assets/dog_indie2.png",
     battery: "76%",
     statusBadge: "warning",
     temp: "38.9 °C"
@@ -763,7 +763,7 @@ const REGISTERED_DOGS = {
     vaxDate: "05 Dec 2025 (Valid 1 Yr)",
     motionState: "Resting / Elevated Temp",
     healthStatus: "High Temperature Alert (40.2°C)",
-    photo: "assets/realistic_dog.png",
+    photo: "assets/dog_indie3.png",
     battery: "72%",
     statusBadge: "warning",
     temp: "40.2 °C"
