@@ -1091,10 +1091,37 @@ export default function App() {
                 CAMPUS_DOGS.find(
                   (c) => c.code.toLowerCase() === d.code.toLowerCase() || c.id === d.id
                 ) || CAMPUS_DOGS[index % CAMPUS_DOGS.length]
+
+              // Resolve photo: 1) backend, 2) localStorage registration cache, 3) distinct dog photo
+              let photoResolved = (d.photo && d.photo.trim() !== "") ? d.photo.trim() : ""
+              if (!photoResolved && typeof window !== "undefined") {
+                try {
+                  photoResolved = localStorage.getItem(`smartdog_photo_${d.code}`) ||
+                                  localStorage.getItem(`smartdog_photo_${d.id}`) ||
+                                  localStorage.getItem(`smartdog_photo_${(d.name || "").toLowerCase()}`) || ""
+                } catch (e) {}
+              }
+              if (!photoResolved) {
+                if (d.code === "DOG042" || (d.name && d.name.toLowerCase() === "moti")) {
+                  photoResolved = fallback.photo || "/assets/dog_moti.png"
+                } else {
+                  const diverse = [
+                    "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600&h=600&fit=crop&auto=format",
+                    "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600&h=600&fit=crop&auto=format",
+                    "https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?w=600&h=600&fit=crop&auto=format",
+                    "https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=600&h=600&fit=crop&auto=format",
+                    "https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=600&h=600&fit=crop&auto=format",
+                    "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=600&h=600&fit=crop&auto=format"
+                  ]
+                  const hash = (d.code || d.name || "DOG").split("").reduce((acc, c) => acc + c.charCodeAt(0), 0)
+                  photoResolved = diverse[hash % diverse.length]
+                }
+              }
+
               return {
                 ...fallback,
                 ...d,
-                photo: d.photo && d.photo.trim() !== "" ? d.photo : fallback.photo,
+                photo: photoResolved,
                 coordinates: (d.coordinates?.lat && d.coordinates.lat !== 0) ? d.coordinates : fallback.coordinates,
                 vetRecord: d.vetRecord || fallback.vetRecord,
                 trailPoints:

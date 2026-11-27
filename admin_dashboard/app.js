@@ -187,6 +187,46 @@ function renderLiveAlertsInboxTable(alerts) {
   }).join('');
 }
 
+function resolveDogPhoto(dog) {
+  // 1. Check if backend returned photo or photo_url
+  let p = (dog.photo && dog.photo.trim() !== '') ? dog.photo.trim() : (dog.photo_url && dog.photo_url.trim() !== '' ? dog.photo_url.trim() : '');
+
+  // If it's a relative /uploads path, ensure full proxy or backend URL
+  if (p && p.startsWith('/uploads')) {
+    p = isVercel ? p : `https://smart-collar-khushi-backend-code-3.onrender.com${p}`;
+  }
+
+  // 2. Check if local cache has the actual photo uploaded during registration
+  if (!p) {
+    try {
+      p = localStorage.getItem(`smartdog_photo_${dog.code}`) ||
+          localStorage.getItem(`smartdog_photo_${dog.id}`) ||
+          localStorage.getItem(`smartdog_photo_${(dog.name || '').toLowerCase()}`) || '';
+    } catch (e) {}
+  }
+
+  // 3. If still empty, provide distinct realistic dog photos based on hash so every dog doesn't look identical
+  if (!p) {
+    if (dog.code === 'DOG042' || (dog.name && dog.name.toLowerCase() === 'moti')) {
+      p = 'assets/dog_moti.png';
+    } else {
+      const diversePhotos = [
+        'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=300&h=300&fit=crop&auto=format',
+        'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=300&h=300&fit=crop&auto=format',
+        'https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?w=300&h=300&fit=crop&auto=format',
+        'https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=300&h=300&fit=crop&auto=format',
+        'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=300&h=300&fit=crop&auto=format',
+        'https://images.unsplash.com/photo-1517849845537-4d257902454a?w=300&h=300&fit=crop&auto=format',
+        'assets/realistic_dog.png',
+        'assets/dog_avatar.png'
+      ];
+      const seed = (dog.code || dog.name || 'DOG').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      p = diversePhotos[seed % diversePhotos.length];
+    }
+  }
+  return p;
+}
+
 function renderLiveDogsTable(dogs) {
   const tbody = document.getElementById('recentDogsTableBody');
   if (!tbody || !dogs || dogs.length === 0) return;
@@ -196,7 +236,7 @@ function renderLiveDogsTable(dogs) {
     const vaxBadge = isVax 
       ? '<span class="status-indicator healthy">● Vaccinated</span>' 
       : '<span class="status-indicator warning">● Pending Vax</span>';
-    const photo = dog.photo || 'assets/dog_moti.png';
+    const photo = resolveDogPhoto(dog);
 
     if (typeof REGISTERED_DOGS !== 'undefined') {
       REGISTERED_DOGS[dog.code] = {
@@ -531,6 +571,12 @@ async function addNewDogRecord() {
   const nature = document.getElementById('regNature')?.value || 'Friendly & Playful';
   const collarId = document.getElementById('regCollarHardware')?.value || 'ESP32-COLLAR-LIVE';
 
+  // Capture uploaded photo file and preview data URL
+  const photoPreviewImg = document.getElementById('photoPreviewImg');
+  const capturedPhotoData = (photoPreviewImg && photoPreviewImg.src && photoPreviewImg.src.startsWith('data:')) ? photoPreviewImg.src : '';
+  const photoInput = document.getElementById('dogPhotoInput');
+  const uploadedFile = (photoInput && photoInput.files && photoInput.files.length > 0) ? photoInput.files[0] : null;
+
   const payload = {
     name: dogName,
     breed: breed,
@@ -562,11 +608,41 @@ async function addNewDogRecord() {
       body: JSON.stringify(payload)
     });
     if (res.ok) {
+      const createdDog = await res.json().catch(() => null);
+      const targetCode = (createdDog && (createdDog.code || createdDog.id)) || '';
+
+      // 1. Immediately cache the uploaded photo locally
+      if (capturedPhotoData && targetCode) {
+        try {
+          localStorage.setItem(`smartdog_photo_${targetCode}`, capturedPhotoData);
+          localStorage.setItem(`smartdog_photo_${dogName.toLowerCase()}`, capturedPhotoData);
+          if (createdDog && createdDog.id) {
+            localStorage.setItem(`smartdog_photo_${createdDog.id}`, capturedPhotoData);
+          }
+        } catch (storageErr) {
+          console.warn("Could not cache photo in localStorage:", storageErr);
+        }
+      }
+
+      // 2. Upload the raw photo binary to backend to persist in Supabase and run EfficientNet-B0
+      if (uploadedFile && createdDog) {
+        try {
+          const formData = new FormData();
+          formData.append('dog_id', createdDog.id || createdDog.code);
+          formData.append('file', uploadedFile);
+          await fetch(`${API_BASE}/api/v1/classify-breed`, {
+            method: 'POST',
+            body: formData
+          });
+        } catch (uploadErr) {
+          console.warn("Could not upload photo binary to backend:", uploadErr);
+        }
+      }
+
       alert(`Dog "${dogName}" registered successfully into Supabase database!`);
       // Reset inputs & preview back to Step 1 initial state
       const dogNameInput = document.getElementById('regDogName');
       if (dogNameInput) dogNameInput.value = '';
-      const photoInput = document.getElementById('dogPhotoInput');
       if (photoInput) photoInput.value = '';
       const photoPreviewContainer = document.getElementById('photoPreviewContainer');
       if (photoPreviewContainer) photoPreviewContainer.style.display = 'none';
@@ -605,7 +681,7 @@ const REGISTERED_DOGS = {
     vaxDate: "14 Jan 2026 (Valid 1 Yr)",
     motionState: "Moving Normally",
     healthStatus: "Healthy & Non-Aggressive",
-    photo: "assets/dog_moti.png",
+    photo: resolveDogPhoto({ code: dogId, name: dogName }),
     battery: "94%",
     statusBadge: "healthy",
     temp: "38.6 °C"
@@ -925,7 +1001,7 @@ function openDogProfile(dogId, dogName, breed, area) {
     vaxDate: "14 Jan 2026 (Valid 1 Yr)",
     motionState: "Moving Normally",
     healthStatus: "Healthy & Non-Aggressive",
-    photo: "assets/dog_moti.png",
+    photo: resolveDogPhoto({ code: dogId, name: dogName }),
     battery: "94%",
     statusBadge: "healthy",
     temp: "38.6 °C"
