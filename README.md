@@ -25,7 +25,7 @@ The app will be available at:
 
 ## 🔑 Admin Portal Credentials
 - **Username:** `admin`
-- **Password:** `admin123`
+- **Password:** `SmartDog@2026`
 
 Logging in activates the administrative session, enabling care updates, medical logs, and municipal telemetry controls.
 

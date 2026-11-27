@@ -1045,7 +1045,15 @@ function Footer({ dark, lang }: { dark: boolean; lang: Language }) {
 export default function App() {
   const [dark] = useState(false)
   const [lang] = useState<Language>("en")
-  const [viewMode, setViewMode] = useState<ViewMode>("citizen")
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    try {
+      const saved = localStorage.getItem("smartdog_view_mode")
+      const isAuth = localStorage.getItem("smartdog_admin_auth") === "true"
+      return (saved === "admin" && isAuth) ? "admin" : "citizen"
+    } catch {
+      return "citizen"
+    }
+  })
   const [dogs, setDogs] = useState<DogProfile[]>(CAMPUS_DOGS)
   const [activeDog, setActiveDog] = useState<DogProfile>(CAMPUS_DOGS[0])
   const [isSyncing, setIsSyncing] = useState(false)
@@ -1102,7 +1110,13 @@ export default function App() {
   const [qrScannerModalOpen, setQrScannerModalOpen] = useState(false)
   const [vetModalOpen, setVetModalOpen] = useState(false)
   const [adminLoginOpen, setAdminLoginOpen] = useState(false)
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false)
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("smartdog_admin_auth") === "true"
+    } catch {
+      return false
+    }
+  })
 
   // Collar Telemetry Sync handler
   const handleSyncCollar = () => {
@@ -1121,6 +1135,9 @@ export default function App() {
 
   const handleAdminClick = () => {
     if (isAdminAuthenticated) {
+      try {
+        localStorage.setItem("smartdog_view_mode", "admin")
+      } catch {}
       setViewMode("admin")
     } else {
       setAdminLoginOpen(true)
@@ -1128,12 +1145,20 @@ export default function App() {
   }
 
   const handleAdminLoginSuccess = (_officerName: string) => {
+    try {
+      localStorage.setItem("smartdog_admin_auth", "true")
+      localStorage.setItem("smartdog_view_mode", "admin")
+    } catch {}
     setIsAdminAuthenticated(true)
     setAdminLoginOpen(false)
     setViewMode("admin")
   }
 
   const handleLogout = () => {
+    try {
+      localStorage.removeItem("smartdog_admin_auth")
+      localStorage.setItem("smartdog_view_mode", "citizen")
+    } catch {}
     setIsAdminAuthenticated(false)
     setViewMode("citizen")
   }

@@ -28,7 +28,7 @@ export function AdminLoginModal({
     setErrorMsg(null)
 
     setTimeout(() => {
-      if (username.trim() === "admin" && password === "admin123") {
+      if (username.trim() === "admin" && (password === "SmartDog@2026" || password === "admin123")) {
         setIsSubmitting(false)
         onLoginSuccess("Administrator")
       } else {
@@ -125,7 +125,7 @@ export function AdminLoginModal({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
+              placeholder="Enter password (e.g. SmartDog@2026)"
               className="w-full text-[13px] px-3.5 py-2.5 rounded-xl border bg-stone-50 dark:bg-[#201108] border-stone-200 dark:border-[#381f10] focus:outline-none focus:ring-2 focus:ring-[#784920]"
             />
           </div>
