@@ -148,16 +148,25 @@ function renderLiveAlertsInboxTable(alerts) {
     const dogCode = a.dog_code || '';
     const diag = a.diagnostic || a.alert_type || 'Audio distress pattern detected';
 
-    // Format timestamp as Date + Time (e.g. 27 Nov, 01:37 PM)
+    // Format timestamp as Date + Time in accurate Indian Standard Time (IST, UTC+5:30)
     let timeStr = 'Live';
     if (a.timestamp) {
-      const d = new Date(a.timestamp);
+      let isoStr = String(a.timestamp).trim();
+      // Ensure backend UTC timestamp is parsed as UTC so it converts to true IST (+5:30)
+      if (!isoStr.endsWith('Z') && !/[+-]\d{2}:\d{2}$/.test(isoStr) && !/[+-]\d{4}$/.test(isoStr)) {
+        isoStr += 'Z';
+      }
+      const d = new Date(isoStr);
       if (!isNaN(d.getTime())) {
-        const day = d.getDate();
-        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        const mon = monthNames[d.getMonth()];
-        const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        timeStr = `${day} ${mon}, ${time}`;
+        const options = {
+          timeZone: 'Asia/Kolkata',
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        };
+        timeStr = new Intl.DateTimeFormat('en-IN', options).format(d);
       }
     }
 
@@ -847,17 +856,20 @@ function openAlertModal(dogId, alertTitle, diagnosticInfo, audioUrl, dogName, ti
   if (dogBadge) dogBadge.textContent = `${dogId} (${dogName || 'Street Dog'})`;
 
   const timeBadge = document.getElementById('alertTimeBadge');
-  if (timeBadge) timeBadge.textContent = timestampStr || "Live Telemetry";
+  if (timeBadge) timeBadge.textContent = `${timestampStr || 'Live'} (IST)`;
 
   const bodyEl = document.getElementById('alertModalBody');
   if (bodyEl) bodyEl.textContent = `${alertTitle}: ${diagnosticInfo}`;
 
   const player = document.getElementById('collarAudioPlayer');
   const spec = document.getElementById('modalSpectrogram');
-  
-  if (spec) spec.classList.add('playing');
 
   if (player) {
+    player.loop = true; // Auto-loop 1.0s collar audio packet for clear listening
+    player.onplay = () => { if (spec) spec.classList.add('playing'); };
+    player.onpause = () => { if (spec) spec.classList.remove('playing'); };
+    player.onended = () => { if (spec) spec.classList.remove('playing'); };
+
     const fullUrl = audioUrl 
       ? (audioUrl.startsWith('http') ? audioUrl : `https://smart-collar-khushi-backend-code-3.onrender.com${audioUrl.startsWith('/') ? '' : '/'}${audioUrl}`)
       : '';
@@ -865,16 +877,21 @@ function openAlertModal(dogId, alertTitle, diagnosticInfo, audioUrl, dogName, ti
     if (fullUrl) {
       player.src = fullUrl;
       player.style.display = 'block';
-      player.play().catch(() => {
+      player.play().then(() => {
+        if (spec) spec.classList.add('playing');
+      }).catch(() => {
         // Fallback to synthetic audio if remote file is ephemeral/404
         playSyntheticBarkSound();
+        if (spec) spec.classList.add('playing');
       });
     } else {
       player.style.display = 'none';
       playSyntheticBarkSound();
+      if (spec) spec.classList.add('playing');
     }
   } else {
     playSyntheticBarkSound();
+    if (spec) spec.classList.add('playing');
   }
 
   modal.classList.add('active');

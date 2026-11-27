@@ -450,7 +450,14 @@
 
         <!-- HTML5 Audio Player for .wav Audio -->
         <div id="audioPlayerContainer" style="margin-bottom: 14px; text-align: center;">
-          <audio id="collarAudioPlayer" controls style="width: 100%; border-radius: 8px; outline: none;"></audio>
+          <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; padding: 0 4px;">
+            <span>🎙️ Collar Mic Packet (INMP441)</span>
+            <span style="font-weight: 600; color: #b45309;">⏱️ 1.00s Audio Clip (16kHz Mono WAV)</span>
+          </div>
+          <audio id="collarAudioPlayer" controls loop style="width: 100%; border-radius: 8px; outline: none;"></audio>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px;">
+            🔁 <em>Continuous collar loop enabled (press pause to stop)</em>
+          </div>
         </div>
 
         <p class="modal-subtext" id="alertModelSubtext">
