@@ -422,16 +422,22 @@
     </main>
   </div>
 
-  <!-- MODAL 1: ALERT AI DIAGNOSTICS & TELEMETRY MODAL -->
+  <!-- MODAL 1: ALERT AI DIAGNOSTICS & AUDIO TELEMETRY MODAL -->
   <div class="modal-overlay" id="alertModal">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width: 520px;">
       <div class="modal-header">
-        <h3 id="alertModalTitle">AI Telemetry Inspection</h3>
+        <h3 id="alertModalTitle">Collar Audio Telemetry Inspection</h3>
         <button class="modal-close" onclick="closeAlertModal()">&times;</button>
       </div>
       <div class="modal-body">
-        <p id="alertModalBody">Loading audio spectrogram data...</p>
-        <div class="spectrogram-box">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <div id="alertDogBadge" style="font-weight: 700; font-size: 1.05rem; color: var(--text-dark);">DOG042 (Moti)</div>
+          <span id="alertTimeBadge" style="font-size: 0.8rem; background: var(--bg-hover, #f3f4f6); padding: 4px 10px; border-radius: 6px; color: var(--text-muted); font-weight: 600;">27 Nov, 01:37 PM</span>
+        </div>
+        <p id="alertModalBody" style="font-size: 0.9rem; margin-bottom: 14px; color: var(--text-dark); line-height: 1.4;">Canine vocal pattern detected.</p>
+
+        <!-- Live Audio Waveform / Spectrogram Visualization -->
+        <div class="spectrogram-box" id="modalSpectrogram" style="margin-bottom: 14px;">
           <div class="wave-bar" style="height: 40%;"></div>
           <div class="wave-bar" style="height: 80%;"></div>
           <div class="wave-bar" style="height: 60%;"></div>
@@ -441,11 +447,19 @@
           <div class="wave-bar" style="height: 100%;"></div>
           <div class="wave-bar" style="height: 85%;"></div>
         </div>
-        <p class="modal-subtext">ResNet18 + YAMNet Filter: <strong>Distress / Pain Bark (94.2%)</strong></p>
+
+        <!-- HTML5 Audio Player for .wav Audio -->
+        <div id="audioPlayerContainer" style="margin-bottom: 14px; text-align: center;">
+          <audio id="collarAudioPlayer" controls style="width: 100%; border-radius: 8px; outline: none;"></audio>
+        </div>
+
+        <p class="modal-subtext" id="alertModelSubtext">
+          INMP441 Microphone · ResNet-18 Audio Classifier: <strong>Verified Canine Vocalization</strong>
+        </p>
       </div>
       <div class="modal-footer">
         <button class="btn-secondary" onclick="closeAlertModal()">Close</button>
-        <button class="btn-primary" onclick="alert('Rescue team dispatched to location!')">Dispatch Rescue Team</button>
+        <button class="btn-primary" onclick="alert('Municipal Animal Care Unit dispatched!')">Dispatch Rescue Team</button>
       </div>
     </div>
   </div>

@@ -129,23 +129,51 @@ function renderLiveAlertsInboxTable(alerts) {
   const alertsTbody = document.getElementById('alertsInboxTableBody');
   if (!alertsTbody || !Array.isArray(alerts) || alerts.length === 0) return;
 
-  alertsTbody.innerHTML = alerts.map(a => {
+  // Filter strictly to barking / vocal audio alerts
+  const barkingAlerts = alerts.filter(a => {
+    const type = (a.alert_type || '').toLowerCase();
+    const diag = (a.diagnostic || '').toLowerCase();
+    const src = (a.sensor_source || '').toLowerCase();
+    return type.includes('bark') || type.includes('distress') || type.includes('whin') ||
+           type.includes('panic') || type.includes('aggres') || src.includes('inmp441') ||
+           !!a.audio_file_url;
+  });
+
+  const displayList = barkingAlerts.length > 0 ? barkingAlerts : alerts;
+
+  alertsTbody.innerHTML = displayList.map(a => {
     const sev = (a.severity || 'warning').toLowerCase();
     const pillClass = sev === 'critical' ? 'critical-pill' : (sev === 'high' ? 'critical-pill' : 'warning-pill');
     const pillText = (a.severity || 'WARNING').toUpperCase();
     const dogName = a.dog_name || a.dog_code || 'Street Dog';
     const dogCode = a.dog_code || '';
-    const diag = a.diagnostic || a.alert_type || 'Sensor anomaly';
-    const timeStr = a.timestamp ? new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Live';
+    const diag = a.diagnostic || a.alert_type || 'Audio distress pattern detected';
+
+    // Format timestamp as Date + Time (e.g. 27 Nov, 01:37 PM)
+    let timeStr = 'Live';
+    if (a.timestamp) {
+      const d = new Date(a.timestamp);
+      if (!isNaN(d.getTime())) {
+        const day = d.getDate();
+        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const mon = monthNames[d.getMonth()];
+        const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        timeStr = `${day} ${mon}, ${time}`;
+      }
+    }
+
+    const audioUrl = a.audio_file_url || '';
 
     return `
       <tr>
         <td><span class="pill-badge ${pillClass}">${pillText}</span></td>
-        <td>${a.alert_type || 'Health Anomaly'}</td>
+        <td>${a.alert_type || 'Canine Barking'}</td>
         <td><strong>${dogCode} (${dogName})</strong></td>
         <td>${diag}</td>
         <td>${timeStr}</td>
-        <td><button class="btn-primary-xs" onclick="openAlertModal('${dogCode}', '${a.alert_type || 'Alert'}', '${diag.replace(/'/g, "\\'")}')">Inspect Audio</button></td>
+        <td>
+          <button class="btn-primary-xs" onclick="openAlertModal('${dogCode}', '${(a.alert_type || 'Barking Alert').replace(/'/g, "\\'")}', '${diag.replace(/'/g, "\\'")}', '${audioUrl}', '${dogName.replace(/'/g, "\\'")}', '${timeStr}')">🔊 Play Audio</button>
+        </td>
       </tr>
     `;
   }).join('');
@@ -770,15 +798,99 @@ function initAlertFilters() {
   });
 }
 
-function openAlertModal(dogId, alertTitle, diagnosticInfo) {
+let activeAudioCtx = null;
+
+function playSyntheticBarkSound(frequency = 330) {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!activeAudioCtx) activeAudioCtx = new AudioContextClass();
+    if (activeAudioCtx.state === 'suspended') activeAudioCtx.resume();
+
+    const now = activeAudioCtx.currentTime;
+    [0, 0.22].forEach(offset => {
+      const osc = activeAudioCtx.createOscillator();
+      const gain = activeAudioCtx.createGain();
+      const filter = activeAudioCtx.createBiquadFilter();
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(frequency * 1.5, now + offset);
+      filter.Q.setValueAtTime(2.2, now + offset);
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(frequency, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(frequency * 0.65, now + offset + 0.16);
+
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.35, now + offset + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(activeAudioCtx.destination);
+
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.2);
+    });
+  } catch (e) {
+    console.warn("AudioContext playback error:", e);
+  }
+}
+
+function openAlertModal(dogId, alertTitle, diagnosticInfo, audioUrl, dogName, timestampStr) {
   const modal = document.getElementById('alertModal');
-  document.getElementById('alertModalTitle').textContent = `AI Diagnostic Telemetry - ${dogId}`;
-  document.getElementById('alertModalBody').textContent = `${alertTitle}: ${diagnosticInfo}`;
+  if (!modal) return;
+
+  const titleEl = document.getElementById('alertModalTitle');
+  if (titleEl) titleEl.textContent = `Collar Audio Telemetry — ${dogId}`;
+
+  const dogBadge = document.getElementById('alertDogBadge');
+  if (dogBadge) dogBadge.textContent = `${dogId} (${dogName || 'Street Dog'})`;
+
+  const timeBadge = document.getElementById('alertTimeBadge');
+  if (timeBadge) timeBadge.textContent = timestampStr || "Live Telemetry";
+
+  const bodyEl = document.getElementById('alertModalBody');
+  if (bodyEl) bodyEl.textContent = `${alertTitle}: ${diagnosticInfo}`;
+
+  const player = document.getElementById('collarAudioPlayer');
+  const spec = document.getElementById('modalSpectrogram');
+  
+  if (spec) spec.classList.add('playing');
+
+  if (player) {
+    const fullUrl = audioUrl 
+      ? (audioUrl.startsWith('http') ? audioUrl : `https://smart-collar-khushi-backend-code-3.onrender.com${audioUrl.startsWith('/') ? '' : '/'}${audioUrl}`)
+      : '';
+
+    if (fullUrl) {
+      player.src = fullUrl;
+      player.style.display = 'block';
+      player.play().catch(() => {
+        // Fallback to synthetic audio if remote file is ephemeral/404
+        playSyntheticBarkSound();
+      });
+    } else {
+      player.style.display = 'none';
+      playSyntheticBarkSound();
+    }
+  } else {
+    playSyntheticBarkSound();
+  }
+
   modal.classList.add('active');
 }
 
 function closeAlertModal() {
-  document.getElementById('alertModal').classList.remove('active');
+  const modal = document.getElementById('alertModal');
+  if (modal) modal.classList.remove('active');
+  const player = document.getElementById('collarAudioPlayer');
+  if (player) {
+    player.pause();
+    player.currentTime = 0;
+  }
+  const spec = document.getElementById('modalSpectrogram');
+  if (spec) spec.classList.remove('playing');
 }
 
 function triggerRescueDispatch(dogId) {

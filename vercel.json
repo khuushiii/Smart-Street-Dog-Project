@@ -7,6 +7,10 @@
     {
       "source": "/public/:path*",
       "destination": "https://smart-collar-khushi-backend-code-3.onrender.com/public/:path*"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "https://smart-collar-khushi-backend-code-3.onrender.com/uploads/:path*"
     }
   ]
 }
