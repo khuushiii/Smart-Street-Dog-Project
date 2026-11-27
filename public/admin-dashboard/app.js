@@ -5,7 +5,69 @@
 
 const isVercel = window.location.hostname.endsWith("vercel.app"); const API_BASE = isVercel ? "" : "https://smart-collar-khushi-backend-code-3.onrender.com";
 
+// Instant Cache Helpers to prevent any "--" or loading delays
+function getStoredJson(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setStoredJson(key, val) {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch (e) {}
+}
+
+function applyDashboardStats(stats) {
+  if (!stats) return;
+  const totalDogsEl = document.getElementById('kpiTotalDogs');
+  if (totalDogsEl) totalDogsEl.textContent = stats.total_dogs;
+
+  const totalDogsSubEl = document.getElementById('kpiTotalDogsSub');
+  if (totalDogsSubEl) totalDogsSubEl.textContent = `● Live count in Supabase (${stats.total_dogs} total)`;
+
+  const vaxPercentEl = document.getElementById('kpiVaxPercent');
+  if (vaxPercentEl) vaxPercentEl.textContent = `${stats.vaccinated_percent || 100}%`;
+
+  const vaxFillEl = document.getElementById('kpiVaxFill');
+  if (vaxFillEl) vaxFillEl.style.width = `${stats.vaccinated_percent || 100}%`;
+
+  const vaxTextEl = document.getElementById('kpiVaxText');
+  if (vaxTextEl) vaxTextEl.textContent = `${stats.vaccinated_dogs || stats.total_dogs} of ${stats.total_dogs} Immunized`;
+
+  const activeCollarsEl = document.getElementById('kpiActiveCollars');
+  if (activeCollarsEl) activeCollarsEl.textContent = stats.active_collars;
+
+  const activeCollarsSubEl = document.getElementById('kpiActiveCollarsSub');
+  if (activeCollarsSubEl) activeCollarsSubEl.textContent = `● ${stats.active_collars} collars online`;
+}
+
+function updateAlertBadges(count) {
+  const alertBadges = document.querySelectorAll('.nav-badge, .alerts-badge');
+  alertBadges.forEach(b => {
+    b.textContent = count;
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  // 1. Immediately restore cached data in 0ms so user never sees "--" or empty tables
+  const cachedStats = getStoredJson('smartdog_stats');
+  if (cachedStats) applyDashboardStats(cachedStats);
+
+  const cachedAlerts = getStoredJson('smartdog_alerts');
+  if (cachedAlerts && Array.isArray(cachedAlerts) && cachedAlerts.length > 0) {
+    updateAlertBadges(cachedAlerts.length);
+    renderLiveAlertsInboxTable(cachedAlerts);
+  }
+
+  const cachedDogs = getStoredJson('smartdog_dogs');
+  if (cachedDogs && Array.isArray(cachedDogs) && cachedDogs.length > 0) {
+    renderLiveDogsTable(cachedDogs);
+  }
+
   initNavigation();
   initSidebarToggle();
   initThemeToggle();
@@ -22,65 +84,45 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /* --------------------------------------------------------------------------
-   LIVE SUPABASE POSTGRESQL & FASTAPI DATA SYNC
+   LIVE SUPABASE POSTGRESQL & FASTAPI DATA SYNC (PARALLEL FETCH)
    -------------------------------------------------------------------------- */
 async function loadLiveStatsAndDogs() {
-  try {
-    const statsRes = await fetch(`${API_BASE}/api/v1/dashboard/stats`);
-    if (statsRes.ok) {
-      const stats = await statsRes.json();
+  await Promise.allSettled([
+    // Parallel Fetch 1: KPI Stats
+    fetch(`${API_BASE}/api/v1/dashboard/stats`)
+      .then(r => r.ok ? r.json() : null)
+      .then(stats => {
+        if (stats) {
+          applyDashboardStats(stats);
+          setStoredJson('smartdog_stats', stats);
+        }
+      })
+      .catch(err => console.warn("[SmartDog] Stats sync...", err)),
 
-      const totalDogsEl = document.getElementById('kpiTotalDogs');
-      if (totalDogsEl) totalDogsEl.textContent = stats.total_dogs;
+    // Parallel Fetch 2: Registered Dogs Table
+    fetch(`${API_BASE}/api/v1/dogs`)
+      .then(r => r.ok ? r.json() : null)
+      .then(dogs => {
+        if (dogs && dogs.length > 0) {
+          renderLiveDogsTable(dogs);
+          setStoredJson('smartdog_dogs', dogs);
+        }
+      })
+      .catch(err => console.warn("[SmartDog] Dogs sync...", err)),
 
-      const totalDogsSubEl = document.getElementById('kpiTotalDogsSub');
-      if (totalDogsSubEl) totalDogsSubEl.textContent = `● Live count in Supabase (${stats.total_dogs} total)`;
-
-      const vaxPercentEl = document.getElementById('kpiVaxPercent');
-      if (vaxPercentEl) vaxPercentEl.textContent = `${stats.vaccinated_percent || 100}%`;
-
-      const vaxFillEl = document.getElementById('kpiVaxFill');
-      if (vaxFillEl) vaxFillEl.style.width = `${stats.vaccinated_percent || 100}%`;
-
-      const vaxTextEl = document.getElementById('kpiVaxText');
-      if (vaxTextEl) vaxTextEl.textContent = `${stats.vaccinated_dogs || stats.total_dogs} of ${stats.total_dogs} Immunized`;
-
-      const activeCollarsEl = document.getElementById('kpiActiveCollars');
-      if (activeCollarsEl) activeCollarsEl.textContent = stats.active_collars;
-
-      const activeCollarsSubEl = document.getElementById('kpiActiveCollarsSub');
-      if (activeCollarsSubEl) activeCollarsSubEl.textContent = `● ${stats.active_collars} collars online`;
-    }
-  } catch (err) {
-    console.warn("[SmartDog] Backend connecting...", err);
-  }
-
-  try {
-    const dogsRes = await fetch(`${API_BASE}/api/v1/dogs`);
-    if (dogsRes.ok) {
-      const dogs = await dogsRes.json();
-      renderLiveDogsTable(dogs);
-    }
-  } catch (err) {
-    console.warn("[SmartDog] Live dogs table connecting...", err);
-  }
-
-  try {
-    const alertsRes = await fetch(`${API_BASE}/api/v1/alerts`);
-    if (alertsRes.ok) {
-      const alertsData = await alertsRes.json();
-      renderLiveAlertsInboxTable(alertsData);
-
-      // Display the actual count of live alerts present in the inbox (preventing 1k+ database test log inflation)
-      const realAlertCount = Array.isArray(alertsData) ? alertsData.length : 0;
-      const alertBadges = document.querySelectorAll('.nav-badge, .alerts-badge');
-      alertBadges.forEach(b => {
-        b.textContent = realAlertCount;
-      });
-    }
-  } catch (err) {
-    console.warn("[SmartDog] Live alerts table connecting...", err);
-  }
+    // Parallel Fetch 3: Live Alerts Inbox
+    fetch(`${API_BASE}/api/v1/alerts`)
+      .then(r => r.ok ? r.json() : null)
+      .then(alertsData => {
+        if (alertsData && Array.isArray(alertsData)) {
+          renderLiveAlertsInboxTable(alertsData);
+          const realAlertCount = alertsData.length;
+          updateAlertBadges(realAlertCount);
+          setStoredJson('smartdog_alerts', alertsData);
+        }
+      })
+      .catch(err => console.warn("[SmartDog] Alerts sync...", err))
+  ]);
 }
 
 function renderLiveAlertsInboxTable(alerts) {
